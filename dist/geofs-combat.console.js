@@ -38,55 +38,66 @@
     //----------------------------------------------------------------------
     //  Config
     //----------------------------------------------------------------------
-    // Military aircraft IDs (source: GeoFS aircraftList, community docs).
-    // If an aircraft not in this list is flown, combat is disabled for the
-    // local player but they can still receive damage from others.
-    const MILITARY_IDS = new Set([
-      // fighters / strike
-      '9',   // Sukhoi Su-27
-      '18',  // Sukhoi Su-27 (variant)
-      '52',  // F-16 Fighting Falcon
-      '2840',// F-22 Raptor
-      '4090',// F-35 Lightning II
-      '2948',// MiG-29
-      '2581',// Dassault Mirage F1
-      '3460',// Eurofighter Typhoon
-      '2808',// J-20
-      '2988',// SR-71 (treated as military recon; gets two missiles anyway)
-      '2750',// A-10 Thunderbolt II
-      '4251',// F-14 Tomcat
-      '40',  // F/A-18 Hornet
-      '21',  // Harrier
-      '2',   // generic military jet
-      '8',   // Alphajet
-      '12',  // Mirage 2000
-      '13',  // MiG-21
-      '1069',// F-4 Phantom
-    ]);
-
-    // Each military aircraft gets two distinct missiles (primary / secondary).
-    // Defaults used if an ID is not in the override table.
+    // Aircraft are identified by the folder slug in their model fullPath
+    // (e.g. `/models/aircraft/premium/f16/` -> `f16`). This is stable across
+    // GeoFS versions, unlike the numeric aircraft-list IDs.
+    //
+    // An aircraft is "military" iff its slug appears in AIRCRAFT. Non-listed
+    // airframes still receive combat damage but cannot fire.
     const DEFAULT_LOADOUT = { A: 'AIM-9X', B: 'AIM-120' };
-    const LOADOUT_BY_ID = {
-      '9':    { A: 'R-73',    B: 'R-77'    },
-      '18':   { A: 'R-73',    B: 'R-77'    },
-      '2948': { A: 'R-73',    B: 'R-27'    },
-      '2808': { A: 'PL-10',   B: 'PL-15'   },
-      '52':   { A: 'AIM-9X',  B: 'AIM-120' },
-      '2840': { A: 'AIM-9X',  B: 'AIM-120' },
-      '4090': { A: 'AIM-9X',  B: 'AIM-120' },
-      '2750': { A: 'AGM-65',  B: 'AIM-9X'  }, // A-10 ground strike
-      '4251': { A: 'AIM-9M',  B: 'AIM-54'  }, // F-14 Phoenix
-      '40':   { A: 'AIM-9X',  B: 'AIM-120' },
-      '2581': { A: 'MICA-IR', B: 'MICA-EM' },
-      '3460': { A: 'ASRAAM',  B: 'Meteor'  },
-      '21':   { A: 'AIM-9M',  B: 'AIM-120' },
-      '8':    { A: 'Magic-2', B: 'R-550'   },
-      '12':   { A: 'MICA-IR', B: 'MICA-EM' },
-      '13':   { A: 'R-60',    B: 'R-23'    },
-      '1069': { A: 'AIM-9J',  B: 'AIM-7'   },
-      '2':    { A: 'AIM-9X',  B: 'AIM-120' },
-      '2988': { A: 'AIM-9X',  B: 'AIM-120' },
+    const DEFAULT_HP = 100;
+    const AIRCRAFT = {
+      // slug            : { name,                 loadout,                           hp }
+      f16:        { name: 'F-16 Fighting Falcon',  loadout: { A: 'AIM-9X',  B: 'AIM-120' }, hp: 110 },
+      fa18:       { name: 'F/A-18F Super Hornet',  loadout: { A: 'AIM-9X',  B: 'AIM-120' }, hp: 115 },
+      f14:        { name: 'F-14 Tomcat',           loadout: { A: 'AIM-9M',  B: 'AIM-54'  }, hp: 150 },
+      f22:        { name: 'F-22 Raptor',           loadout: { A: 'AIM-9X',  B: 'AIM-120' }, hp: 140 },
+      f35:        { name: 'F-35 Lightning II',     loadout: { A: 'AIM-9X',  B: 'AIM-120' }, hp: 130 },
+      a10:        { name: 'A-10 Thunderbolt II',   loadout: { A: 'AGM-65',  B: 'AIM-9X'  }, hp: 180 },
+      f4:         { name: 'F-4 Phantom',           loadout: { A: 'AIM-9J',  B: 'AIM-7'   }, hp: 120 },
+      p38:        { name: 'P-38 Lightning',        loadout: { A: 'AIM-9J',  B: 'AIM-9J'  }, hp: 90  },
+      su27:       { name: 'Sukhoi Su-27',          loadout: { A: 'R-73',    B: 'R-77'    }, hp: 120 },
+      su35:       { name: 'Sukhoi Su-35',          loadout: { A: 'R-73',    B: 'R-77'    }, hp: 125 },
+      mig29:      { name: 'MiG-29',                loadout: { A: 'R-73',    B: 'R-27'    }, hp: 110 },
+      mig21:      { name: 'MiG-21',                loadout: { A: 'R-60',    B: 'R-23'    }, hp: 95  },
+      j20:        { name: 'Chengdu J-20',          loadout: { A: 'PL-10',   B: 'PL-15'   }, hp: 140 },
+      rafale:     { name: 'Dassault Rafale',       loadout: { A: 'MICA-IR', B: 'MICA-EM' }, hp: 115 },
+      mirage:     { name: 'Mirage 2000',           loadout: { A: 'MICA-IR', B: 'MICA-EM' }, hp: 105 },
+      mirageF1:   { name: 'Mirage F1',             loadout: { A: 'MICA-IR', B: 'MICA-EM' }, hp: 105 },
+      typhoon:    { name: 'Eurofighter Typhoon',   loadout: { A: 'ASRAAM',  B: 'Meteor'  }, hp: 120 },
+      harrier:    { name: 'Harrier',               loadout: { A: 'AIM-9M',  B: 'AIM-120' }, hp: 105 },
+      alphajet:   { name: 'Alphajet',              loadout: { A: 'Magic-2', B: 'R-550'   }, hp: 95  },
+      t38:        { name: 'Northrop T-38 Talon',   loadout: { A: 'AIM-9J',  B: 'AIM-9J'  }, hp: 90  },
+      sr71:       { name: 'SR-71 Blackbird',       loadout: { A: 'AIM-9X',  B: 'AIM-120' }, hp: 120 },
+    };
+
+    // Alternate slugs that may appear in fullPath but should map to one of the
+    // canonical keys above.
+    const SLUG_ALIASES = {
+      'f-16': 'f16',
+      'f/a-18': 'fa18',
+      'f-18': 'fa18',
+      'f-14': 'f14',
+      'f-22': 'f22',
+      'f-35': 'f35',
+      'a-10': 'a10',
+      'f-4': 'f4',
+      'p-38': 'p38',
+      'su-27': 'su27',
+      'su-35': 'su35',
+      'mig-29': 'mig29',
+      'mig-21': 'mig21',
+      'j-20': 'j20',
+      'mirage2000': 'mirage',
+      'mirage-2000': 'mirage',
+      'mirage-f1': 'mirageF1',
+      'mirage_f1': 'mirageF1',
+      'eurofighter': 'typhoon',
+      'alpha-jet': 'alphajet',
+      'alpha_jet': 'alphajet',
+      't-38': 't38',
+      'sr-71': 'sr71',
+      'blackbird': 'sr71',
     };
 
     // Missile performance profiles — all values SI.
@@ -124,17 +135,6 @@
       fireballRadius: 900, // visual
       cloudRiseTime: 18,   // seconds for cloud to reach apex
       cloudMaxAlt: 6500,   // m AGL
-    };
-
-    // Aircraft baseline health points. Larger/stronger airframes take more.
-    const DEFAULT_HP = 100;
-    const HP_BY_ID = {
-      '2840': 140, // F-22
-      '4090': 130, // F-35
-      '2808': 140, // J-20
-      '2750': 180, // A-10 (tough)
-      '4251': 150, // F-14
-      '2988': 120, // SR-71
     };
 
     // Keybindings (configurable via GFCombat.rebind)
@@ -231,33 +231,69 @@
     //----------------------------------------------------------------------
     //  Aircraft detection + loadout assignment
     //----------------------------------------------------------------------
-    function currentAircraftId() {
-      const inst = geofs.aircraft.instance;
-      if (inst && inst.aircraftRecord && inst.aircraftRecord.id != null) {
-        return String(inst.aircraftRecord.id);
+    // Extract the final non-empty path segment from a fullPath like
+    // `/models/aircraft/premium/f16/`. Returns the raw slug (no aliasing).
+    function rawSlugFromPath(p) {
+      if (!p) return null;
+      const m = String(p).toLowerCase().match(/\/([^/]+)\/?$/);
+      return m ? m[1] : null;
+    }
+
+    // Map a raw fullPath slug to a canonical AIRCRAFT key, applying aliases.
+    function canonicalAircraftKey(rawSlug) {
+      if (!rawSlug) return null;
+      if (AIRCRAFT[rawSlug]) return rawSlug;
+      if (SLUG_ALIASES[rawSlug]) return SLUG_ALIASES[rawSlug];
+      // loose match: sometimes slugs carry suffixes (e.g. `f16_pack2`)
+      for (const key of Object.keys(AIRCRAFT)) {
+        if (rawSlug.startsWith(key)) return key;
       }
+      for (const alias of Object.keys(SLUG_ALIASES)) {
+        if (rawSlug.startsWith(alias)) return SLUG_ALIASES[alias];
+      }
+      return null;
+    }
+
+    function currentAircraftKey() {
+      const inst = geofs.aircraft.instance;
+      const path = inst && (inst.fullPath || (inst.aircraftRecord && inst.aircraftRecord.fullPath));
+      const raw = rawSlugFromPath(path);
+      return canonicalAircraftKey(raw);
+    }
+
+    // Identity used by the multiplayer protocol so remote clients can render a
+    // useful label. Prefers the canonical key, falls back to the raw slug, then
+    // to the numeric id.
+    function currentAircraftId() {
+      const key = currentAircraftKey();
+      if (key) return key;
+      const inst = geofs.aircraft.instance;
+      const rawSlug = rawSlugFromPath(inst && (inst.fullPath || (inst.aircraftRecord && inst.aircraftRecord.fullPath)));
+      if (rawSlug) return rawSlug;
+      if (inst && inst.aircraftRecord && inst.aircraftRecord.id != null) return String(inst.aircraftRecord.id);
       if (inst && inst.id != null) return String(inst.id);
       return null;
     }
 
-    function isMilitary(id) {
-      return MILITARY_IDS.has(String(id));
+    function isMilitary(key) {
+      return !!(key && AIRCRAFT[key]);
     }
 
     function refreshLoadout() {
-      const id = currentAircraftId();
-      const military = isMilitary(id);
-      const lo = LOADOUT_BY_ID[id] || DEFAULT_LOADOUT;
+      const key = currentAircraftKey();
+      const entry = key ? AIRCRAFT[key] : null;
+      const military = !!entry;
+      const lo = entry ? entry.loadout : DEFAULT_LOADOUT;
       State.specs.A = MISSILE_SPECS[lo.A] || MISSILE_SPECS['AIM-9X'];
       State.specs.B = MISSILE_SPECS[lo.B] || MISSILE_SPECS['AIM-120'];
       State.specs.A.name = lo.A;
       State.specs.B.name = lo.B;
-      State.maxHp = HP_BY_ID[id] || DEFAULT_HP;
+      State.maxHp = entry ? entry.hp : DEFAULT_HP;
       State.hp = State.maxHp;
       State.loadout.A = military ? 6 : 0;
       State.loadout.B = military ? 4 : 0;
       State.armedKind = 'normal';
-      LOG('loadout refreshed for aircraft', id,
+      LOG('loadout refreshed for aircraft', key || '(none)',
           'military=', military,
           'A=', State.specs.A.name, '(' + State.loadout.A + ')',
           'B=', State.specs.B.name, '(' + State.loadout.B + ')',
@@ -1025,7 +1061,7 @@
       const spec = State.specs[slot];
       if (!spec) { LOG('no weapon in slot', slot); return; }
       if (State.loadout[slot] <= 0) { HUD.addKill(`slot ${slot} empty`); return; }
-      const military = isMilitary(currentAircraftId());
+      const military = isMilitary(currentAircraftKey());
       if (!military) { HUD.addKill('non-military aircraft — cannot fire'); return; }
 
       State.loadout[slot]--;
@@ -1165,8 +1201,9 @@
       _booted: true,
       state: State,
       specs: MISSILE_SPECS,
-      loadouts: LOADOUT_BY_ID,
-      military: MILITARY_IDS,
+      aircraft: AIRCRAFT,
+      aliases: SLUG_ALIASES,
+      currentKey: currentAircraftKey,
       fire,
       armNuke: () => { State.armedKind = 'nuke'; HUD.refresh(); },
       disarm:  () => { State.armedKind = 'normal'; HUD.refresh(); },
@@ -1175,7 +1212,11 @@
       unlock: () => { State.lockTarget = null; HUD.refresh(); },
       setRelay(url) { /* reserved for future external-relay transport */ },
       rebind(newKeys) { Object.assign(KEYS, newKeys); },
-      forceMilitary(id) { MILITARY_IDS.add(String(id)); refreshLoadout(); },
+      forceMilitary(slug, loadout, hp) {
+        const k = String(slug);
+        AIRCRAFT[k] = { name: k, loadout: loadout || DEFAULT_LOADOUT, hp: hp || DEFAULT_HP };
+        refreshLoadout();
+      },
       reload() { refreshLoadout(); },
     };
     LOG('ready — keys: Z=A, X=B, N=arm nuke, T=lock, Y=unlock, B=cycle, H=hide UI');

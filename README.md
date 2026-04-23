@@ -46,37 +46,40 @@ The HUD shows HP, loadout counts per slot, current arm state (`NORMAL` / `☢ NU
 
 ## Aircraft & loadouts
 
-Any aircraft whose GeoFS ID is in `MILITARY_IDS` gets a loadout. The current list:
+Aircraft are identified by the folder slug in their model `fullPath` (e.g. `/models/aircraft/premium/f16/` → `f16`). This is stable across GeoFS versions; numeric aircraft-list IDs are not. The current table:
 
-| ID | Aircraft | Slot A | Slot B |
-|---|---|---|---|
-| `9`, `18` | Sukhoi Su-27 | R-73 | R-77 |
-| `2948` | MiG-29 | R-73 | R-27 |
-| `13` | MiG-21 | R-60 | R-23 |
-| `52` | F-16 | AIM-9X | AIM-120 |
-| `2840` | F-22 | AIM-9X | AIM-120 |
-| `4090` | F-35 | AIM-9X | AIM-120 |
-| `2808` | J-20 | PL-10 | PL-15 |
-| `2750` | A-10 | AGM-65 | AIM-9X |
-| `4251` | F-14 | AIM-9M | AIM-54 |
-| `40` | F/A-18 | AIM-9X | AIM-120 |
-| `2581` | Mirage F1 | MICA-IR | MICA-EM |
-| `3460` | Typhoon | ASRAAM | Meteor |
-| `21` | Harrier | AIM-9M | AIM-120 |
-| `8` | Alphajet | Magic-2 | R-550 |
-| `12` | Mirage 2000 | MICA-IR | MICA-EM |
-| `1069` | F-4 Phantom | AIM-9J | AIM-7 |
-| `2` | generic mil | AIM-9X | AIM-120 |
-| `2988` | SR-71 | AIM-9X | AIM-120 |
+| Slug | Aircraft | Slot A | Slot B | HP |
+|---|---|---|---|---|
+| `f16` | F-16 Fighting Falcon | AIM-9X | AIM-120 | 110 |
+| `fa18` | F/A-18F Super Hornet | AIM-9X | AIM-120 | 115 |
+| `f14` | F-14 Tomcat | AIM-9M | AIM-54 | 150 |
+| `f22` | F-22 Raptor | AIM-9X | AIM-120 | 140 |
+| `f35` | F-35 Lightning II | AIM-9X | AIM-120 | 130 |
+| `a10` | A-10 Thunderbolt II | AGM-65 | AIM-9X | 180 |
+| `f4` | F-4 Phantom | AIM-9J | AIM-7 | 120 |
+| `p38` | P-38 Lightning | AIM-9J | AIM-9J | 90 |
+| `su27` | Sukhoi Su-27 | R-73 | R-77 | 120 |
+| `su35` | Sukhoi Su-35 | R-73 | R-77 | 125 |
+| `mig29` | MiG-29 | R-73 | R-27 | 110 |
+| `mig21` | MiG-21 | R-60 | R-23 | 95 |
+| `j20` | Chengdu J-20 | PL-10 | PL-15 | 140 |
+| `rafale` | Dassault Rafale | MICA-IR | MICA-EM | 115 |
+| `mirage` | Mirage 2000 | MICA-IR | MICA-EM | 105 |
+| `mirageF1` | Mirage F1 | MICA-IR | MICA-EM | 105 |
+| `typhoon` | Eurofighter Typhoon | ASRAAM | Meteor | 120 |
+| `harrier` | Harrier | AIM-9M | AIM-120 | 105 |
+| `alphajet` | Alphajet | Magic-2 | R-550 | 95 |
+| `t38` | Northrop T-38 Talon | AIM-9J | AIM-9J | 90 |
+| `sr71` | SR-71 Blackbird | AIM-9X | AIM-120 | 120 |
 
-Default for any other ID listed as military: `AIM-9X` + `AIM-120`.
+Common spelling variants (`f-16`, `su-27`, `mig-29`, …) are aliased automatically. Any slug that starts with one of the keys above also matches, so repacked variants like `f16_customlivery` are recognized.
 
 Non-military aircraft (airliners, GA) cannot fire, but they **can** still receive damage, see remote missiles and use the HUD.
 
-You can whitelist extra IDs at runtime:
+You can register extra aircraft at runtime:
 
 ```js
-GFCombat.forceMilitary(1234); // e.g. if you add the SR-71 variant 9999
+GFCombat.forceMilitary('mySlug', { A: 'AIM-9X', B: 'AIM-120' }, 110);
 ```
 
 ---
@@ -111,7 +114,7 @@ The userscript is the source of truth. The console build is just the userscript 
 
 ## API surface (GeoFS internals used)
 
-- `geofs.aircraft.instance` — local aircraft, `llaLocation`, `aircraftRecord.id`, `crash()`
+- `geofs.aircraft.instance` — local aircraft, `llaLocation`, `aircraftRecord.fullPath`, `crash()`
 - `geofs.animation.values` — heading, pitch, kias
 - `geofs.api.viewer` / `Cesium` — for all 3D entities (missiles, trails, explosions, mushroom cloud, remote labels)
 - `geofs.api.addFrameCallback` — main tick loop
