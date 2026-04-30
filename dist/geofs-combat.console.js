@@ -284,8 +284,8 @@
       const entry = key ? AIRCRAFT[key] : null;
       const military = !!entry;
       const lo = entry ? entry.loadout : DEFAULT_LOADOUT;
-      State.specs.A = MISSILE_SPECS[lo.A] || MISSILE_SPECS['AIM-9X'];
-      State.specs.B = MISSILE_SPECS[lo.B] || MISSILE_SPECS['AIM-120'];
+      State.specs.A = Object.assign({}, MISSILE_SPECS[lo.A] || MISSILE_SPECS['AIM-9X']);
+      State.specs.B = Object.assign({}, MISSILE_SPECS[lo.B] || MISSILE_SPECS['AIM-120']);
       State.specs.A.name = lo.A;
       State.specs.B.name = lo.B;
       State.maxHp = entry ? entry.hp : DEFAULT_HP;
@@ -507,6 +507,8 @@
             Net.send({
               t: 'hit',
               mid: this.id,
+              by: this.ownerUid,
+              byName: this.ownerName,
               tgt: hitInfo.uid,
               dmg,
               w: this.spec.name,
@@ -546,7 +548,16 @@
           const d = len(sub(pos, this.position));
           if (d < NUKE_SPEC.blastRadius && uid !== this.ownerUid) {
             if (this.ownerUid === State.uid) {
-              Net.send({ t: 'hit', mid: this.id + ':aoe:' + uid, tgt: uid, dmg: 9999, w: NUKE_SPEC.name, nuke: true });
+              Net.send({
+                t: 'hit',
+                mid: this.id + ':aoe:' + uid,
+                by: this.ownerUid,
+                byName: this.ownerName,
+                tgt: uid,
+                dmg: 9999,
+                w: NUKE_SPEC.name,
+                nuke: true,
+              });
               Damage.applyToRemote(uid, 9999, NUKE_SPEC.name, true);
             }
           }
@@ -974,7 +985,7 @@
 
       _onFire(m) {
         if (!m.by || m.by === State.uid) return;
-        const spec = MISSILE_SPECS[m.w] || MISSILE_SPECS['AIM-120'];
+        const spec = Object.assign({}, MISSILE_SPECS[m.w] || MISSILE_SPECS['AIM-120']);
         spec.name = m.w;
         const miss = new Missile({
           id: m.mid,
@@ -1000,13 +1011,14 @@
       },
 
       _onHit(m) {
+        const attacker = m.by ? State.remotePlayers.get(m.by) : null;
+        const attackerName = (attacker && attacker.name) || m.byName || m.by || 'unknown';
         if (m.tgt === State.uid) {
-          const attacker = State.remotePlayers.get(m.by) || {};
-          Damage.applyToSelf(m.dmg, m.by, attacker.name || m.by, m.w, m.nuke);
+          Damage.applyToSelf(m.dmg, m.by, attackerName, m.w, m.nuke);
         } else {
           const p = State.remotePlayers.get(m.tgt);
           if (p) p.hp = Math.max(0, (p.hp ?? p.maxHp ?? DEFAULT_HP) - m.dmg);
-          HUD.addKill(`${(State.remotePlayers.get(m.by)?.name || m.by)} hit ${p?.name || m.tgt} [${m.w}${m.nuke?' ☢':''}] -${m.dmg}`);
+          HUD.addKill(`${attackerName} hit ${p?.name || m.tgt} [${m.w}${m.nuke?' ☢':''}] -${m.dmg}`);
         }
       },
 
